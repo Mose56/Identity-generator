@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Générateur d'identité anonyme</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 24px; max-width: 720px; margin: auto; background: #f7f9fc; color: #111; }
+    .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 6px 18px rgba(20,30,50,0.06); }
+    h1 { margin-top: 0; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; margin: 14px 0; }
+    button { padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer; }
+    .btn-primary { background:#0b63d6; color:white; }
+    .btn-ghost { background: #efefef; }
+    pre { background:#f3f6f9; padding:12px; border-radius:8px; }
+    .field { margin:8px 0; }
+    .label {font-weight:600; font-size:0.9rem; color:#333;}
+  </style>
+  <!-- jsPDF CDN pour générer PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="card">
+    <h1>Générateur d'identité anonyme</h1>
+    <p>Clique sur <strong>Générer</strong> pour obtenir un nom, un e-mail factice, un âge et un pays. Tu peux copier ou télécharger en PDF.</p>
+
+    <div class="row">
+      <button class="btn-primary" onclick="generate()">Générer</button>
+      <button class="btn-ghost" onclick="copyToClipboard()" id="copyBtn">Copier</button>
+      <button class="btn-ghost" onclick="downloadPDF()">Télécharger PDF</button>
+    </div>
+
+    <div id="result" style="margin-top:12px;">
+      <div class="field"><div class="label">Nom :</div><pre id="name">—</pre></div>
+      <div class="field"><div class="label">Email :</div><pre id="email">—</pre></div>
+      <div class="field"><div class="label">Âge :</div><pre id="age">—</pre></div>
+      <div class="field"><div class="label">Pays :</div><pre id="country">—</pre></div>
+    </div>
+
+    <hr style="margin:18px 0" />
+    <div style="font-size:0.9rem;color:#666">
+      <strong>Remarque :</strong> Les e-mails générés ici sont fictifs et <em>ne reçoivent pas</em> de messages (ce sont adresses pour tests/anonymat). Pour une boîte mail temporaire qui reçoit des mails, il faut utiliser un service dédié (Temp-Mail, etc.).
+    </div>
+  </div>
+
+<script>
+  // Listes simples que tu peux modifier
+  const firstNames = ["Liam","Lucas","Noah","Emma","Mia","Sofia","Ethan","Adam","Zoé","Lina"];
+  const lastNames  = ["Martin","Bernard","Petit","Durand","Roux","Moreau","Leroy","Garcia","Nguyen","Morel"];
+  const countries  = ["France","USA","Canada","Brésil","Espagne","Allemagne","Maroc","Sénégal","Côte d'Ivoire","Tunisie"];
+
+  function rand(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+  function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+  function sanitize(str) {
+    return str.toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  let current = {};
+
+  function generate() {
+    const first = rand(firstNames);
+    const last  = rand(lastNames);
+    const age   = randomInt(18, 65);
+    const country = rand(countries);
+    // Générer un email factice (non réception)
+    const email = sanitize(first) + "." + sanitize(last) + randomInt(10,99) + "@mailtemp.test";
+
+    current = { first, last, age, country, email };
+
+    document.getElementById("name").textContent = first + " " + last;
+    document.getElementById("email").textContent = email;
+    document.getElementById("age").textContent = age;
+    document.getElementById("country").textContent = country;
+    document.getElementById("copyBtn").textContent = "Copier";
+  }
+
+  function copyToClipboard() {
+    if (!current.email) { alert("Génère d'abord une identité."); return; }
+    const text = `Nom: ${current.first} ${current.last}\nEmail: ${current.email}\nÂge: ${current.age}\nPays: ${current.country}`;
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById("copyBtn").textContent = "Copié !";
+    }).catch(err => {
+      alert("Impossible de copier automatiquement. Sélectionne le texte manuellement.");
+    });
+  }
+
+  async function downloadPDF() {
+    if (!current.email) { alert("Génère d'abord une identité."); return; }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(14);
+    doc.text("Identité anonyme générée", 14, 20);
+    doc.setFontSize(12);
+    doc.text(`Nom: ${current.first} ${current.last}`, 14, 40);
+    doc.text(`Email: ${current.email}`, 14, 52);
+    doc.text(`Âge: ${current.age}`, 14, 64);
+    doc.text(`Pays: ${current.country}`, 14, 76);
+    doc.save("identite_anonyme.pdf");
+  }
+
+  // Générer une identité au chargement pour tester
+  generate();
+</script>
+</body>
+  </html>
